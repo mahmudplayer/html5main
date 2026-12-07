@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>m - homepage</title>
+  <link rel="icon" type="image/png" href="favicon.png" sizes="64x64">
+  <link rel="stylesheet" href="style2.css">
+</head>
+<body>
+
+  <video id="bg-video" autoplay loop muted playsinline></video>
+
+  <div class="top-bar">
+    <div class="search-container">
+      <form action="https://www.google.com/search" method="get" target="_blank">
+        <input type="text" name="q" placeholder="">
+      </form>
+    </div>
+    
+    <div id="digital-clock" class="digital-clock-box">
+      <div class="time">00:00:00</div>
+      <div class="date">01 Ocak Salı</div>
+    </div>
+  </div>
+
+  <div class="links" id="links-container">
+    <a href="https://www.youtube.com" class="link-btn"><img src="yt.png"><span>YouTube</span></a>
+    <a href="https://mahmudplayer.github.io/space-wars/" class="link-btn"><img src="icon_game.png"><span>T254</span></a>
+    <a href="./otg.html" class="link-btn"><img src="tik.png"><span>Yapılacaklar</span></a>
+    <a href="./dev/index.html" class="link-btn"><img src="cbg.png"><span>t234</span></a>
+	<a href="https://mebi.eba.gov.tr/" class="link-btn"><img src="cbg4.png"><span>Mebi!</span></a>
+    <a href="https://eba.gov.tr/" class="link-btn"><img src="cbg3.png"><span>Eba!</span></a>
+    <a href="https://www.testlericoz.com/" class="link-btn"><img src="cbg2.png"><span>Tstcoz!</span></a>
+    
+    <div id="analog-clock" class="analog-clock-box">
+      <div class="clock-face">
+        <div class="hand hour-hand"></div>
+        <div class="hand min-hand"></div>
+        <div class="hand second-hand"></div>
+        <div class="center-dot"></div>
+      </div>
+      <span>Saat</span>
+    </div>
+
+    <a href="./geometricx/f.html" class="link-btn"><img src="3d.png"><span>M3D editor</span></a>
+    
+    <div class="add-btn" id="open-modal-btn"><span class="plus">+</span></div>
+    <div class="trash-btn" id="toggle-delete-mode"><span class="trash-icon">🗑️</span></div>
+    <div class="settings-btn" id="open-settings-btn"><span class="settings-icon">⚙️</span></div>
+  </div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h3>Yeni Kısayol Ekle</h3>
+      <label>İsim (Identifier)</label>
+      <input type="text" id="custom-name" placeholder="Örn: GitHub">
+      <label>URL</label>
+      <input type="text" id="custom-url" placeholder="Örn: https://github.com">
+      <label>Simge Seç</label>
+      <div class="file-input-container">
+        <label class="file-btn" for="custom-icon">Select PNG</label>
+        <input type="file" id="custom-icon" accept="image/png" style="display:none;">
+        <span id="file-name-display">Seçilmedi (Default: unr.png)</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="close-modal-btn">İptal</button>
+        <button class="btn-save" id="save-btn">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settings-overlay">
+    <div class="modal">
+      <h3>Özelleştirme Ayarları</h3>
+      
+      <label>Arka Plan Seç (Resim/Video)</label>
+      <div class="file-input-container">
+        <label class="file-btn" for="bg-input">Dosya Seç</label>
+        <input type="file" id="bg-input" accept="image/*,video/*" style="display:none;">
+        <span id="bg-name-display">Varsayılan (background.png)</span>
+      </div>
+      
+      <label>Yazı Teması</label>
+      <select id="text-color-select" class="settings-select">
+        <option value="white">Beyaz</option>
+        <option value="black">Siyah</option>
+      </select>
+
+      <label>Saat Tipi ve Konumu</label>
+      <select id="clock-style-select" class="settings-select">
+        <option value="digital">Arama Yanı (Dijital)</option>
+        <option value="analog">Butonların Arası (Analog)</option>
+      </select>
+      
+      <label>Arka Plan Müziği</label>
+      <select id="music-select" class="settings-select">
+        <option value="none">no one</option>
+        <option value="beachside.mp3">beach side</option>
+        <option value="classicalpiano.mp3">classical piano</option>
+      </select>
+      
+      <label id="volume-label">Ses Düzeyi: %20</label>
+      <input type="range" id="volume-slider" min="0" max="100" value="20" style="width:100%;">
+      
+      <div class="modal-actions">
+        <button class="btn-cancel" id="close-settings-btn">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bg-music" loop></audio>
+
+  <script src="script2.js"></script>
+
+<svg style="position:absolute;width:0;height:0">
+  <filter id="frosted" primitiveUnits="objectBoundingBox">
+    <feImage href="./6236.png" 
+             x="0" y="0" width="1" height="1" result="map"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="blur"/>
+    <feDisplacementMap id="disp" in="blur" in2="map" scale="0.05" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "mahmud - pages",
+  "version": "1.6",
+  "description": "Yeni sekme, özel ana sayfa ve Jarvis kontrol paneli. Şaşırtıcı derecede havalı.",
+  "chrome_url_overrides": {
+    "newtab": "mynewtab.html"
+  },
+  "permissions": [
+    "tabs",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "file://*/*",
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "jarvis.html",
+        "background.png",
+        "icon_jarvis.png",
+        "libs/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Mahmud Pages",
+    "default_icon": {
+      "32": "icon.png"
+    },
+    "default_popup": "jarvis.html"
+  }
+}

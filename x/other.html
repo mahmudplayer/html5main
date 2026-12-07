@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>m - homepage</title>
+<link rel="icon" type="image/png" href="favicon.png" sizes="64x64">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: url('background.png') no-repeat center/cover;
+  color: #fff;
+  text-align: center;
+}
+
+.link-btn {
+  text-decoration: none;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  width: 110px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  transition: transform .2s, box-shadow .2s, background .3s;
+}
+.link-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  background: rgba(255,255,255,0.15);
+}
+
+.link-btn img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  opacity: 0.9;
+  margin-bottom: 5px;
+  border-radius: 12px;
+  transition: transform .2s, opacity .2s;
+}
+.link-btn:hover img {
+  transform: scale(1.1);
+  opacity: 1;
+}
+
+.link-btn span {
+  font-size: 14px;
+  margin-top: 4px;
+  word-wrap: break-word;
+  white-space: normal;
+  max-width: 90px;
+  line-height: 1.2;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 40px;
+  padding: 15px 25px;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+
+.search-container input {
+  width: 400px;
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+}
+
+.clock-box {
+  width: 130px;
+  height: 45px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .2s, box-shadow .2s, background .3s;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 25px;
+  margin-bottom: 50px;
+  justify-items: center;
+}
+</style>
+</head>
+<body>
+
+<div class="search-container">
+  <form action="https://www.google.com/search" method="get" target="_blank">
+    <input type="text" name="q" placeholder="">
+  </form>
+
+  <div class="clock-box" id="clock">--:--</div>
+</div>
+
+<div class="links">
+  <a href="https://www.youtube.com" class="link-btn"><img src="yt.png" alt="YouTube"><span>YouTube</span></a>
+  <a href="https://mail.google.com" class="link-btn"><img src="gml.png" alt="Gmail"><span>Gmail</span></a>
+  <a href="https://store.steampowered.com" class="link-btn"><img src="stm.png" alt="Steam"><span>Steam</span></a>
+  <a href="https://kick.com" class="link-btn"><img src="kick.png" alt="Kick"><span>Kick</span></a>
+  <a href="https://canva.com" class="link-btn"><img src="cnv.png" alt="Canva"><span>Canva</span></a>
+  <a href="https://bypass.city/" class="link-btn"><img src="bys.png" alt="Bypass"><span>bypass</span></a>
+  <a href="https://www.fullhdfilmizlesene.tv//" class="link-btn"><img src="flim.png" alt="film"><span>film</span></a>
+  <a href="https://mahmudplayer.github.io/space-wars/" class="link-btn"><img src="icon_game.png" alt="oyun"><span>oyun</span></a>
+  <a href="https://chatgpt.com" class="link-btn"><img src="icon_gpt.png" alt="ChatGPT"><span>ChatGPT</span></a>
+  <a href="https://www.messenger.com/" class="link-btn"><img src="mgn.png" alt="messenger"><span>messenger</span></a>
+  <a href="https://discord.com/" class="link-btn"><img src="dc.png" alt="discord"><span>discord</span></a>
+  <a href="https://minecraft.com" class="link-btn"><img src="mc.png" alt="minecraft"><span>minecraft</span></a>
+  <a href="https://store.epicgames.com/tr" class="link-btn"><img src="ep.png" alt="epic games"><span>epic games</span></a>
+  <a href="https://gemini.google.com" class="link-btn"><img src="gmn.png" alt="gemini ai"><span>gemini ai</span></a>
+  <a href="file:///C:/addon/mahmudium/x/car.html" class="link-btn"><img src="54.png"><span>Araba</span></a>
+  <a href="mynewtab.html" class="link-btn"><img src="plus.png" alt="homepage"><span>geri</span></a>
+</div>
+
+<script>
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours().toString().padStart(2, '0');
+  let m = now.getMinutes().toString().padStart(2, '0');
+  let s = now.getSeconds().toString().padStart(2, '0');
+  document.getElementById('clock').textContent = `${h} • ${m} • ${s}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>yapılacaklar</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: url('background.png') no-repeat center center fixed;
+    border: 1px solid rgba(255,255,255,0.25);
+    background-size: cover;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding-top: 50px;
+    color: #fff;
+}
+
+/* Ana container: todo list scrollable */
+.main-container {
+    width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-bottom: 120px; /* ekleme kutusu için boşluk */
+}
+
+/* Todo kart */
+.todo {
+    position: relative;
+    backdrop-filter: blur(15px);
+    background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 15px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(-20px);
+    animation: slideIn 0.4s forwards;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.todo:hover {
+    transform: translateY(-2px) scale(1.02);
+}
+
+.todo img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.todo img:hover {
+    transform: scale(1.1);
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+.todo-images {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.delete-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.2);
+    border: none;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #fff;
+    transition: background 0.2s;
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+.delete-btn:hover {
+    background: rgba(255,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+/* Animasyon */
+@keyframes slideIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideOut {
+    to {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+/* Ekleme kutusu: sabit alt */
+.add-todo {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    display: flex;
+    gap: 5px;
+    backdrop-filter: blur(15px);
+    background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+    padding: 10px;
+    border-radius: 15px;
+    align-items: center;
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+/* Input ve butonlar */
+.add-todo input[type="text"] {
+    flex: 2;
+    padding: 8px 12px;
+    border-radius: 12px;
+    outline: none;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+/* Gizli file input */
+#todo-images-input {
+    display: none;
+}
+
+/* Foto seç butonu */
+#select-images-btn {
+    flex: 1;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.3);
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+    padding: 8px 0;
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+#select-images-btn:hover {
+    background: rgba(255,255,255,0.5);
+}
+
+/* Ekle butonu */
+#add-todo-btn {
+    flex: 1;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.3);
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+    padding: 8px 0;
+}
+
+#add-todo-btn:hover {
+    background: rgba(255,255,255,0.5);
+}
+
+/* Preview alanı (inputun yanında) */
+#preview {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top:0;
+    left:0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.6);
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+.modal img {
+    max-width: 80%;
+    max-height: 80%;
+    border-radius: 15px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.5);
+}
+
+.modal .close {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="main-container" id="todo-container"></div>
+
+<div class="add-todo">
+    <input type="text" id="todo-text" placeholder="">
+    <div id="preview"></div>
+    <input type="file" id="todo-images-input" multiple accept="image/*">
+    <button id="select-images-btn">Foto Ekle</button>
+    <button id="add-todo-btn">Ekle</button>
+</div>
+
+<div class="modal" id="modal">
+    <span class="close" id="modal-close">×</span>
+    <img src="" id="modal-img">
+</div>
+
+<script>
+const STORAGE_KEY = "glass_todos";
+const container = document.getElementById("todo-container");
+const textInput = document.getElementById("todo-text");
+const fileInput = document.getElementById("todo-images-input");
+const selectBtn = document.getElementById("select-images-btn");
+const addBtn = document.getElementById("add-todo-btn");
+const preview = document.getElementById("preview");
+
+const modal = document.getElementById("modal");
+const modalImg = document.getElementById("modal-img");
+const modalClose = document.getElementById("modal-close");
+
+let selectedFiles = [];
+
+// Foto seç butonunu tetikle
+selectBtn.addEventListener("click", () => {
+    fileInput.click();
+});
+
+// File input değişince preview ve selectedFiles
+fileInput.addEventListener("change", () => {
+    selectedFiles = Array.from(fileInput.files).slice(0,5); // max 5
+    preview.innerHTML = "";
+    selectedFiles.forEach(file => {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        img.style.width = "50px";
+        img.style.height = "50px";
+        img.style.objectFit = "cover";
+        img.style.borderRadius = "8px";
+        preview.appendChild(img);
+    });
+});
+
+function saveTodos(todos) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+}
+
+function loadTodos() {
+    const todos = localStorage.getItem(STORAGE_KEY);
+    return todos ? JSON.parse(todos) : [];
+}
+
+function renderTodos() {
+    container.innerHTML = "";
+    const todos = loadTodos();
+    todos.forEach((todo, index) => {
+        const div = document.createElement("div");
+        div.className = "todo";
+
+        const text = document.createElement("div");
+        text.textContent = todo.text;
+        div.appendChild(text);
+
+        if(todo.images && todo.images.length > 0){
+            const imagesDiv = document.createElement("div");
+            imagesDiv.className = "todo-images";
+            todo.images.forEach(src => {
+                const img = document.createElement("img");
+                img.src = src;
+                img.onclick = () => {
+                    modal.style.display = "flex";
+                    modalImg.src = src;
+                }
+                imagesDiv.appendChild(img);
+            });
+            div.appendChild(imagesDiv);
+        }
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "✓";
+        deleteBtn.onclick = () => {
+            div.style.animation = "slideOut 0.3s forwards";
+            setTimeout(() => {
+                todos.splice(index, 1);
+                saveTodos(todos);
+                renderTodos();
+            }, 300);
+        };
+        div.appendChild(deleteBtn);
+
+        container.appendChild(div);
+    });
+}
+
+function filesToBase64(files, callback) {
+    const arr = [];
+    let loaded = 0;
+    if(files.length === 0) callback([]);
+    files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            arr.push(e.target.result);
+            loaded++;
+            if(loaded === files.length) callback(arr);
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+// Todo ekleme
+addBtn.addEventListener("click", () => {
+    const text = textInput.value.trim();
+    filesToBase64(selectedFiles, (images) => {
+        if(!text && images.length === 0) return alert("Birşey gir!");
+        const todos = loadTodos();
+        todos.push({text, images});
+        saveTodos(todos);
+        renderTodos();
+        textInput.value = "";
+        fileInput.value = "";
+        selectedFiles = [];
+        preview.innerHTML = "";
+    });
+});
+
+// Modal kapatma
+modalClose.onclick = () => {
+    modal.style.display = "none";
+}
+
+window.onclick = (e) => {
+    if(e.target === modal) modal.style.display = "none";
+}
+
+renderTodos();
+</script>
+
+</body>
+</html>

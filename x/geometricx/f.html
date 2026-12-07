@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Isometric RTX Engine v6 - Rule Based</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; display: flex; height: 100vh; background: #121212; color: white; overflow: hidden; }
+        
+        .draggable-source { 
+            width: 100%; 
+            min-height: 80px;
+            background: #2d2d2d; 
+            border: 2px solid #444; 
+            border-radius: 12px; 
+            cursor: grab; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 10px;
+            flex-shrink: 0;
+        }
+
+        .draggable-source img { 
+            max-width: 60px;
+            max-height: 60px; 
+            object-fit: contain; 
+            pointer-events: none; 
+        }
+
+        .sidebar { 
+            width: 140px; 
+            background: #1e1e1e; 
+            padding: 15px 10px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            border-right: 1px solid #333; 
+            z-index: 9999; 
+            overflow-y: auto; 
+            height: 100vh;
+        }
+
+        .controls-fixed { 
+            position: absolute; 
+            bottom: 100px; 
+            right: 20px; 
+            background: rgba(30, 30, 30, 0.9); 
+            padding: 15px; 
+            border-radius: 15px; 
+            border: 1px solid #444; 
+            z-index: 10002; 
+            display: flex; 
+            flex-direction: column;
+            gap: 10px; 
+        }
+        
+        .controls-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .rtx-label { font-size: 12px; font-weight: bold; color: #00ffcc; }
+
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .4s; border-radius: 20px; }
+        .slider-toggle:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider-toggle { background-color: #00ffcc; box-shadow: 0 0 10px #00ffcc; }
+        input:checked + .slider-toggle:before { transform: translateX(20px); }
+
+        .main-area { flex-grow: 1; position: relative; display: flex; flex-direction: column; }
+        #canvas { flex-grow: 1; background: #181818; position: relative; overflow: hidden; }
+        
+        .item-container { width: 100px; height: 100px; }
+        .canvas-item { width: 100%; height: 100%; cursor: move; }
+        .shadow-item { position: absolute; width: 100%; pointer-events: none; transform-origin: top center; opacity: 0.5; z-index: -1; }
+
+        .bottom-bar { height: 80px; background: #1e1e1e; display: flex; justify-content: center; align-items: center; border-top: 1px solid #333; z-index: 10001; }
+        #trash { width: 400px; height: 60px; border: 2px dashed #ff4444; background: rgba(255, 68, 68, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #ff4444; font-weight: bold; transition: 0.3s; }
+        #trash.drag-over { background: #ff4444; color: white; transform: scale(1.05); }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 20000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: #1e1e1e;
+            border-radius: 15px;
+            padding: 25px;
+            width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid #444;
+        }
+        
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #00ffcc;
+        }
+        
+        .modal-section {
+            margin-bottom: 20px;
+        }
+        
+        .modal-section h3 {
+            margin-bottom: 10px;
+            color: #888;
+            font-size: 14px;
+        }
+        
+        .object-select {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .object-option {
+            width: 60px;
+            height: 60px;
+            background: #2d2d2d;
+            border: 2px solid #444;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        
+        .object-option:hover {
+            border-color: #666;
+        }
+        
+        .object-option.selected {
+            border-color: #00ffcc;
+            box-shadow: 0 0 10px rgba(0,255,204,0.3);
+        }
+        
+        .object-option img {
+            max-width: 40px;
+            max-height: 40px;
+        }
+        
+        .rule-item {
+            background: #2d2d2d;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #444;
+        }
+        
+        .rule-item select, .rule-item input {
+            background: #1e1e1e;
+            border: 1px solid #555;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin: 5px;
+        }
+        
+        .rule-item select:focus, .rule-item input:focus {
+            outline: none;
+            border-color: #00ffcc;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        
+        .btn-primary {
+            background: #00ffcc;
+            color: #000;
+        }
+        
+        .btn-primary:hover {
+            background: #00ddaa;
+        }
+        
+        .btn-secondary {
+            background: #444;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #555;
+        }
+        
+        .btn-danger {
+            background: #ff4444;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #cc3333;
+        }
+        
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        
+        .rules-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .existing-rule {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2d2d2d;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .existing-rule-text {
+            flex: 1;
+            font-size: 13px;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+        
+        .properties-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(30, 30, 30, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #444;
+            z-index: 10002;
+            min-width: 200px;
+            display: none;
+        }
+        
+        .properties-panel.active {
+            display: block;
+        }
+        
+        .properties-panel h3 {
+            color: #00ffcc;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .property-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .property-row label {
+            font-size: 12px;
+            color: #888;
+            min-width: 70px;
+        }
+        
+        .property-row input {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #555;
+            color: white;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .property-row input[type="checkbox"] {
+            width: auto;
+            flex: none;
+        }
+        
+        .selected-highlight {
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.6) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="draggable-source" draggable="true" data-img="1.png"><img src="1.png"></div>
+        <div class="draggable-source" draggable="true" data-img="2.png"><img src="2.png"></div>
+        <div class="draggable-source" draggable="true" data-img="3.png"><img src="3.png"></div>
+        <div class="draggable-source" draggable="true" data-img="L.png"><img src="L.png"></div>
+        <div class="draggable-source" draggable="true" data-img="S.png"><img src="S.png"></div>
+        <div class="draggable-source" draggable="true" data-img="M.png"><img src="M.png"></div>
+        <div class="draggable-source" draggable="true" data-img="E.png"><img src="E.png"></div>
+        <div class="draggable-source" draggable="true" data-img="player.png"><img src="player.png"></div>
+    </div>
+
+    <div class="main-area">
+        <div id="canvas"></div>
+        
+        <!-- Properties Panel -->
+        <div class="properties-panel" id="properties-panel">
+            <h3>🎯 Nesne Özellikleri</h3>
+            <div class="property-row">
+                <label>ID:</label>
+                <input type="text" id="prop-id" readonly>
+            </div>
+            <div class="property-row">
+                <label>Tag:</label>
+                <input type="text" id="prop-tag" placeholder="player, enemy, coin...">
+            </div>
+            <div class="property-row">
+                <label>WASD:</label>
+                <input type="checkbox" id="prop-movable">
+                <span style="font-size:11px;color:#888;">Hareket ettirilebilir</span>
+            </div>
+            <div class="property-row">
+                <label>Hız:</label>
+                <input type="number" id="prop-speed" value="5" min="1" max="20">
+            </div>
+            <div style="margin-top:10px;">
+                <button class="btn btn-primary btn-small" onclick="saveProperties()">Kaydet</button>
+                <button class="btn btn-secondary btn-small" onclick="closeProperties()">Kapat</button>
+            </div>
+        </div>
+        
+        <div class="controls-fixed">
+            <div class="controls-row">
+                <span class="rtx-label">optimized vision</span>
+                <label class="switch">
+                    <input type="checkbox" id="rtx-toggle" onchange="refreshCanvas()">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+            <div class="controls-row">
+                <button class="btn btn-secondary btn-small" onclick="openRuleEditor()">📜 Kurallar</button>
+                <button class="btn btn-primary btn-small" onclick="exportGame()">📦 Dışa Aktar</button>
+            </div>
+        </div>
+
+        <div class="bottom-bar">
+            <div id="trash">🗑️ NESNEYİ BURAYA BIRAKARAK SİL</div>
+        </div>
+    </div>
+
+    <!-- Rule Editor Modal -->
+    <div class="modal-overlay" id="rule-modal">
+        <div class="modal">
+            <h2>📜 Kural Editörü</h2>
+            
+            <div class="modal-section">
+                <h3>YENİ KURAL EKLE</h3>
+                <div class="rule-item">
+                    <div style="margin-bottom:10px;">
+                        <label style="color:#888;font-size:12px;">EĞER</label>
+                        <select id="rule-subject">
+                            <option value="">Nesne seç...</option>
+                        </select>
+                        <select id="rule-condition">
+                            <option value="collides">değerse</option>
+                            <option value="key_press">tuşa basılınca</option>
+                            <option value="always">her zaman</option>
+                        </select>
+                        <select id="rule-target" style="display:none;">
+                            <option value="">Hedef nesne...</option>
+                        </select>
+                        <input type="text" id="rule-key" placeholder="Tuş (w,a,s,d,space...)" style="display:none;width:100px;">
+                    </div>
+                    <div>
+                        <label style="color:#888;font-size:12px;">O ZAMAN</label>
+                        <select id="rule-action">
+                            <option value="destroy_self">kendini yok et</option>
+                            <option value="destroy_target">hedefi yok et</option>
+                            <option value="destroy_both">ikisini de yok et</option>
+                            <option value="teleport">ışınla (x,y)</option>
+                            <option value="change_speed">hızı değiştir</option>
+                            <option value="show_message">mesaj göster</option>
+                            <option value="play_sound">ses çal</option>
+                            <option value="add_score">skor ekle</option>
+                            <option value="game_over">oyunu bitir</option>
+                            <option value="win">kazandın</option>
+                        </select>
+                        <input type="text" id="rule-param" placeholder="Parametre" style="width:120px;">
+                    </div>
+                    <div style="margin-top:10px;">
+                        <button class="btn btn-primary btn-small" onclick="addRule()">+ Kural Ekle</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-section">
+                <h3>MEVCUT KURALLAR</h3>
+                <div class="rules-list" id="rules-list">
+                    <!-- Rules will be listed here -->
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeRuleEditor()">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const trash = document.getElementById('trash');
+        const rtxToggle = document.getElementById('rtx-toggle');
+        const propertiesPanel = document.getElementById('properties-panel');
+        
+        let sceneItems = JSON.parse(localStorage.getItem('isometric_v6_items')) || [];
+        let gameRules = JSON.parse(localStorage.getItem('isometric_v6_rules')) || [];
+        let offsetX = 0, offsetY = 0;
+        let selectedItemId = null;
+        let gameRunning = false;
+        let keys = {};
+        let score = 0;
+
+        const objectTypes = ['1.png', '2.png', '3.png', 'L.png', 'S.png', 'M.png', 'E.png', 'player.png'];
+
+        window.onload = () => {
+            rtxToggle.checked = false;
+            refreshCanvas();
+            populateRuleSelects();
+            renderRulesList();
+            startGameLoop();
+        };
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (e.target === canvas) {
+                deselectItem();
+            }
+        });
+
+        document.querySelectorAll('.draggable-source').forEach(el => {
+            el.ondragstart = (e) => {
+                e.dataTransfer.setData('img-src', el.dataset.img);
+                e.dataTransfer.setData('mode', 'new');
+                offsetX = 50; offsetY = 50;
+            };
+        });
+
+        canvas.ondragover = (e) => e.preventDefault();
+
+        canvas.ondrop = (e) => {
+            e.preventDefault();
+            const mode = e.dataTransfer.getData('mode');
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left - offsetX;
+            const y = e.clientY - rect.top - offsetY;
+
+            if (mode === 'new') {
+                const newItem = {
+                    id: 'obj_' + Date.now(),
+                    src: e.dataTransfer.getData('img-src'),
+                    x, y,
+                    tag: '',
+                    movable: false,
+                    speed: 5
+                };
+                sceneItems.push(newItem);
+                populateRuleSelects();
+            } else {
+                const id = e.dataTransfer.getData('item-id');
+                const item = sceneItems.find(i => i.id === id);
+                if (item) { item.x = x; item.y = y; }
+            }
+            saveAndRefresh();
+        };
+
+        trash.ondragover = (e) => { e.preventDefault(); trash.classList.add('drag-over'); };
+        trash.ondragleave = () => trash.classList.remove('drag-over');
+        trash.ondrop = (e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('item-id');
+            const mode = e.dataTransfer.getData('mode');
+            if (mode === 'move') {
+                sceneItems = sceneItems.filter(i => i.id !== id);
+                trash.classList.remove('drag-over');
+                saveAndRefresh();
+                populateRuleSelects();
+            }
+        };
+
+        function saveAndRefresh() {
+            localStorage.setItem('isometric_v6_items', JSON.stringify(sceneItems));
+            localStorage.setItem('isometric_v6_rules', JSON.stringify(gameRules));
+            refreshCanvas();
+        }
+
+        function refreshCanvas() {
+            canvas.innerHTML = '';
+
+            const bgPath = rtxToggle.checked ? 'rtx/bg.png' : 'bg.png';
+            canvas.style.backgroundImage = `url('${bgPath}')`;
+            canvas.style.backgroundSize = 'cover';
+            canvas.style.backgroundPosition = 'center';
+
+            sceneItems.sort((a, b) => a.y - b.y);
+
+            sceneItems.forEach(item => {
+                const container = document.createElement('div');
+                container.className = 'item-container';
+                container.dataset.id = item.id;
+                container.style.position = 'absolute';
+                container.style.left = item.x + 'px';
+                container.style.top = item.y + 'px';
+                container.style.zIndex = Math.floor(item.y + 1000);
+                
+                if (item.id === selectedItemId) {
+                    container.classList.add('selected-highlight');
+                }
+
+                const num = item.src.split('.')[0];
+
+                if (rtxToggle.checked) {
+                    const shd = document.createElement('img');
+                    shd.src = `rtx/shd${num}.png`;
+                    shd.className = 'shadow-item';
+                    shd.style.top = '50px';
+                    shd.style.left = '0';
+                    shd.style.transform = `scaleY(1)`;
+                    shd.onerror = () => shd.style.display = 'none';
+                    container.appendChild(shd);
+                }
+
+                const img = document.createElement('img');
+                img.src = rtxToggle.checked ? `rtx/${item.src}` : item.src;
+                img.className = 'canvas-item';
+                img.draggable = true;
+
+                img.onclick = (e) => {
+                    e.stopPropagation();
+                    selectItem(item.id);
+                };
+
+                img.onmousedown = (e) => {
+                    const rect = img.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                };
+
+                img.ondragstart = (e) => {
+                    e.dataTransfer.setData('item-id', item.id);
+                    e.dataTransfer.setData('mode', 'move');
+                    e.dataTransfer.setDragImage(img, offsetX, offsetY);
+                };
+
+                container.appendChild(img);
+                canvas.appendChild(container);
+            });
+        }
+
+        function selectItem(id) {
+            selectedItemId = id;
+            const item = sceneItems.find(i => i.id === id);
+            if (item) {
+                document.getElementById('prop-id').value = item.id;
+                document.getElementById('prop-tag').value = item.tag || '';
+                document.getElementById('prop-movable').checked = item.movable || false;
+                document.getElementById('prop-speed').value = item.speed || 5;
+                propertiesPanel.classList.add('active');
+            }
+            refreshCanvas();
+        }
+
+        function deselectItem() {
+            selectedItemId = null;
+            propertiesPanel.classList.remove('active');
+            refreshCanvas();
+        }
+
+        function closeProperties() {
+            deselectItem();
+        }
+
+        function saveProperties() {
+            const item = sceneItems.find(i => i.id === selectedItemId);
+            if (item) {
+                item.tag = document.getElementById('prop-tag').value.trim();
+                item.movable = document.getElementById('prop-movable').checked;
+                item.speed = parseInt(document.getElementById('prop-speed').value) || 5;
+                saveAndRefresh();
+            }
+        }
+
+        function openRuleEditor() {
+            document.getElementById('rule-modal').classList.add('active');
+            populateRuleSelects();
+            renderRulesList();
+        }
+
+        function closeRuleEditor() {
+            document.getElementById('rule-modal').classList.remove('active');
+        }
+
+        function populateRuleSelects() {
+            const subjectSelect = document.getElementById('rule-subject');
+            const targetSelect = document.getElementById('rule-target');
+            
+            subjectSelect.innerHTML = '<option value="">Nesne seç...</option>';
+            targetSelect.innerHTML = '<option value="">Hedef nesne...</option>';
+            
+            const tags = [...new Set(sceneItems.map(i => i.tag).filter(t => t))];
+            tags.forEach(tag => {
+                subjectSelect.innerHTML += `<option value="tag:${tag}">[Tag] ${tag}</option>`;
+                targetSelect.innerHTML += `<option value="tag:${tag}">[Tag] ${tag}</option>`;
+            });
+            
+            sceneItems.forEach(item => {
+                const label = `${item.src} (${item.id.slice(-6)})`;
+                subjectSelect.innerHTML += `<option value="id:${item.id}">${label}</option>`;
+                targetSelect.innerHTML += `<option value="id:${item.id}">${label}</option>`;
+            });
+            
+            targetSelect.innerHTML += '<option value="any">Herhangi bir nesne</option>';
+        }
+
+        document.getElementById('rule-condition').addEventListener('change', function() {
+            const targetSel = document.getElementById('rule-target');
+            const keySel = document.getElementById('rule-key');
+            
+            if (this.value === 'collides') {
+                targetSel.style.display = 'inline';
+                keySel.style.display = 'none';
+            } else if (this.value === 'key_press') {
+                targetSel.style.display = 'none';
+                keySel.style.display = 'inline';
+            } else {
+                targetSel.style.display = 'none';
+                keySel.style.display = 'none';
+            }
+        });
+
+        function addRule() {
+            const subject = document.getElementById('rule-subject').value;
+            const condition = document.getElementById('rule-condition').value;
+            const target = document.getElementById('rule-target').value;
+            const key = document.getElementById('rule-key').value;
+            const action = document.getElementById('rule-action').value;
+            const param = document.getElementById('rule-param').value;
+
+            if (!subject) {
+                alert('Lütfen bir nesne seçin!');
+                return;
+            }
+
+            const rule = {
+                id: 'rule_' + Date.now(),
+                subject,
+                condition,
+                target: condition === 'collides' ? target : null,
+                key: condition === 'key_press' ? key : null,
+                action,
+                param
+            };
+
+            gameRules.push(rule);
+            saveAndRefresh();
+            renderRulesList();
+            
+            document.getElementById('rule-subject').value = '';
+            document.getElementById('rule-param').value = '';
+        }
+
+        function deleteRule(ruleId) {
+            gameRules = gameRules.filter(r => r.id !== ruleId);
+            saveAndRefresh();
+            renderRulesList();
+        }
+
+        function renderRulesList() {
+            const list = document.getElementById('rules-list');
+            list.innerHTML = '';
+            
+            if (gameRules.length === 0) {
+                list.innerHTML = '<div style="color:#666;text-align:center;padding:20px;">Henüz kural eklenmedi</div>';
+                return;
+            }
+
+            gameRules.forEach(rule => {
+                const conditionText = {
+                    'collides': `${rule.target || 'bir şey'} ile değerse`,
+                    'key_press': `"${rule.key}" tuşuna basılınca`,
+                    'always': 'her zaman'
+                }[rule.condition];
+
+                const actionText = {
+                    'destroy_self': 'kendini yok et',
+                    'destroy_target': 'hedefi yok et',
+                    'destroy_both': 'ikisini de yok et',
+                    'teleport': `(${rule.param}) konumuna ışınla`,
+                    'change_speed': `hızı ${rule.param} yap`,
+                    'show_message': `"${rule.param}" mesajını göster`,
+                    'play_sound': `"${rule.param}" sesini çal`,
+                    'add_score': `${rule.param} skor ekle`,
+                    'game_over': 'oyunu bitir',
+                    'win': 'kazandın göster'
+                }[rule.action];
+
+                const div = document.createElement('div');
+                div.className = 'existing-rule';
+                div.innerHTML = `
+                    <span class="existing-rule-text">
+                        <strong>${rule.subject}</strong> ${conditionText} → <em>${actionText}</em>
+                    </span>
+                    <button class="btn btn-danger btn-small" onclick="deleteRule('${rule.id}')">Sil</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function startGameLoop() {
+            gameRunning = true;
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            sceneItems.forEach(item => {
+                if (item.movable) {
+                    const speed = item.speed || 5;
+                    let moved = false;
+                    
+                    if (keys['w'] || keys['arrowup']) { item.y -= speed; moved = true; }
+                    if (keys['s'] || keys['arrowdown']) { item.y += speed; moved = true; }
+                    if (keys['a'] || keys['arrowleft']) { item.x -= speed; moved = true; }
+                    if (keys['d'] || keys['arrowright']) { item.x += speed; moved = true; }
+                    
+                    if (moved) {
+                        const container = canvas.querySelector(`[data-id="${item.id}"]`);
+                        if (container) {
+                            container.style.left = item.x + 'px';
+                            container.style.top = item.y + 'px';
+                            container.style.zIndex = Math.floor(item.y + 1000);
+                        }
+                    }
+                }
+            });
+
+            processRules();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function processRules() {
+            const toRemove = [];
+
+            gameRules.forEach(rule => {
+                const subjects = getItemsBySelector(rule.subject);
+                
+                subjects.forEach(subject => {
+                    let conditionMet = false;
+                    let targetItem = null;
+
+                    switch (rule.condition) {
+                        case 'collides':
+                            const targets = getItemsBySelector(rule.target);
+                            targets.forEach(target => {
+                                if (target.id !== subject.id && checkCollision(subject, target)) {
+                                    conditionMet = true;
+                                    targetItem = target;
+                                }
+                            });
+                            break;
+                        case 'key_press':
+                            if (keys[rule.key.toLowerCase()]) {
+                                conditionMet = true;
+                            }
+                            break;
+                        case 'always':
+                            conditionMet = true;
+                            break;
+                    }
+
+                    if (conditionMet) {
+                        executeAction(rule.action, rule.param, subject, targetItem, toRemove);
+                    }
+                });
+            });
+
+            if (toRemove.length > 0) {
+                sceneItems = sceneItems.filter(i => !toRemove.includes(i.id));
+                refreshCanvas();
+            }
+        }
+
+        function getItemsBySelector(selector) {
+            if (!selector) return [];
+            
+            if (selector === 'any') {
+                return [...sceneItems];
+            }
+            
+            if (selector.startsWith('tag:')) {
+                const tag = selector.slice(4);
+                return sceneItems.filter(i => i.tag === tag);
+            }
+            
+            if (selector.startsWith('id:')) {
+                const id = selector.slice(3);
+                const item = sceneItems.find(i => i.id === id);
+                return item ? [item] : [];
+            }
+            
+            return [];
+        }
+
+        function checkCollision(a, b) {
+            const size = 80;
+            return Math.abs(a.x - b.x) < size && Math.abs(a.y - b.y) < size;
+        }
+
+        function executeAction(action, param, subject, target, toRemove) {
+            switch (action) {
+                case 'destroy_self':
+                    if (!toRemove.includes(subject.id)) toRemove.push(subject.id);
+                    break;
+                case 'destroy_target':
+                    if (target && !toRemove.includes(target.id)) toRemove.push(target.id);
+                    break;
+                case 'destroy_both':
+                    if (!toRemove.includes(subject.id)) toRemove.push(subject.id);
+                    if (target && !toRemove.includes(target.id)) toRemove.push(target.id);
+                    break;
+                case 'teleport':
+                    const coords = param.split(',').map(s => parseInt(s.trim()));
+                    if (coords.length === 2) {
+                        subject.x = coords[0];
+                        subject.y = coords[1];
+                    }
+                    break;
+                case 'change_speed':
+                    subject.speed = parseInt(param) || 5;
+                    break;
+                case 'show_message':
+                    showGameMessage(param);
+                    break;
+                case 'add_score':
+                    score += parseInt(param) || 0;
+                    showGameMessage(`Skor: ${score}`);
+                    break;
+                case 'game_over':
+                    showGameMessage('GAME OVER!');
+                    gameRunning = false;
+                    break;
+                case 'win':
+                    showGameMessage('KAZANDIN! 🎉');
+                    break;
+            }
+        }
+
+        function showGameMessage(msg) {
+            const existing = document.querySelector('.game-message');
+            if (existing) existing.remove();
+            
+            const div = document.createElement('div');
+            div.className = 'game-message';
+            div.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.9);
+                color: #00ffcc;
+                padding: 30px 50px;
+                border-radius: 15px;
+                font-size: 24px;
+                font-weight: bold;
+                z-index: 99999;
+                border: 2px solid #00ffcc;
+                text-align: center;
+            `;
+            div.textContent = msg;
+            document.body.appendChild(div);
+            
+            setTimeout(() => div.remove(), 2000);
+        }
+
+        function exportGame() {
+            const exportedItems = JSON.parse(JSON.stringify(sceneItems));
+            const exportedRules = JSON.parse(JSON.stringify(gameRules));
+            
+            const html = generateExportHTML(exportedItems, exportedRules);
+            
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'oyun_export.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function generateExportHTML(items, rules) {
+            return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Exported Game</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #121212; }
+        #canvas { width: 1200px; height: 700px; background: url('bg.png') center/cover; position: relative; overflow: hidden; border-radius: 15px; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
+        .item-container { width: 100px; height: 100px; position: absolute; }
+        .item-container img { width: 100%; height: 100%; object-fit: contain; }
+        .game-message { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); color: #00ffcc; padding: 30px 50px; border-radius: 15px; font-size: 24px; font-weight: bold; z-index: 99999; border: 2px solid #00ffcc; text-align: center; }
+        #score-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.7); color: #00ffcc; padding: 10px 20px; border-radius: 10px; font-size: 18px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="canvas">
+        <div id="score-display">Skor: 0</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        let sceneItems = ${JSON.stringify(items)};
+        const gameRules = ${JSON.stringify(rules)};
+        let keys = {};
+        let score = 0;
+        let gameRunning = true;
+
+        window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; e.preventDefault(); });
+        window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+        function render() {
+            canvas.querySelectorAll('.item-container').forEach(el => el.remove());
+            sceneItems.sort((a, b) => a.y - b.y);
+            sceneItems.forEach(item => {
+                const container = document.createElement('div');
+                container.className = 'item-container';
+                container.dataset.id = item.id;
+                container.style.left = item.x + 'px';
+                container.style.top = item.y + 'px';
+                container.style.zIndex = Math.floor(item.y + 1000);
+                const img = document.createElement('img');
+                img.src = item.src;
+                container.appendChild(img);
+                canvas.appendChild(container);
+            });
+        }
+
+        function getItemsBySelector(selector) {
+            if (!selector) return [];
+            if (selector === 'any') return [...sceneItems];
+            if (selector.startsWith('tag:')) return sceneItems.filter(i => i.tag === selector.slice(4));
+            if (selector.startsWith('id:')) { const item = sceneItems.find(i => i.id === selector.slice(3)); return item ? [item] : []; }
+            return [];
+        }
+
+        function checkCollision(a, b) {
+            return Math.abs(a.x - b.x) < 80 && Math.abs(a.y - b.y) < 80;
+        }
+
+        function showMessage(msg) {
+            const existing = document.querySelector('.game-message');
+            if (existing) existing.remove();
+            const div = document.createElement('div');
+            div.className = 'game-message';
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2000);
+        }
+
+        function updateScore() {
+            document.getElementById('score-display').textContent = 'Skor: ' + score;
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            sceneItems.forEach(item => {
+                if (item.movable) {
+                    const speed = item.speed || 5;
+                    if (keys['w'] || keys['arrowup']) item.y -= speed;
+                    if (keys['s'] || keys['arrowdown']) item.y += speed;
+                    if (keys['a'] || keys['arrowleft']) item.x -= speed;
+                    if (keys['d'] || keys['arrowright']) item.x += speed;
+                    
+                    item.x = Math.max(0, Math.min(1100, item.x));
+                    item.y = Math.max(0, Math.min(600, item.y));
+                }
+            });
+
+            const toRemove = [];
+            gameRules.forEach(rule => {
+                const subjects = getItemsBySelector(rule.subject);
+                subjects.forEach(subject => {
+                    let conditionMet = false;
+                    let targetItem = null;
+
+                    if (rule.condition === 'collides') {
+                        getItemsBySelector(rule.target).forEach(target => {
+                            if (target.id !== subject.id && checkCollision(subject, target)) {
+                                conditionMet = true;
+                                targetItem = target;
+                            }
+                        });
+                    } else if (rule.condition === 'key_press') {
+                        if (keys[rule.key.toLowerCase()]) conditionMet = true;
+                    } else if (rule.condition === 'always') {
+                        conditionMet = true;
+                    }
+
+                    if (conditionMet) {
+                        switch (rule.action) {
+                            case 'destroy_self': if (!toRemove.includes(subject.id)) toRemove.push(subject.id); break;
+                            case 'destroy_target': if (targetItem && !toRemove.includes(targetItem.id)) toRemove.push(targetItem.id); break;
+                            case 'destroy_both': if (!toRemove.includes(subject.id)) toRemove.push(subject.id); if (targetItem && !toRemove.includes(targetItem.id)) toRemove.push(targetItem.id); break;
+                            case 'teleport': const c = rule.param.split(',').map(s => parseInt(s.trim())); if (c.length === 2) { subject.x = c[0]; subject.y = c[1]; } break;
+                            case 'change_speed': subject.speed = parseInt(rule.param) || 5; break;
+                            case 'show_message': showMessage(rule.param); break;
+                            case 'add_score': score += parseInt(rule.param) || 0; updateScore(); break;
+                            case 'game_over': showMessage('GAME OVER!'); gameRunning = false; break;
+                            case 'win': showMessage('KAZANDIN! 🎉'); break;
+                        }
+                    }
+                });
+            });
+
+            if (toRemove.length > 0) {
+                sceneItems = sceneItems.filter(i => !toRemove.includes(i.id));
+            }
+
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        render();
+        gameLoop();
+    <\/script>
+</body>
+</html>`;
+        }
+    </script>
+</body>
+</html>

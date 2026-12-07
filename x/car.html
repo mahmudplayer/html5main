@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRIFT - Canvas Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;500&display=swap" rel="stylesheet">
+<style>
+html, body { height: 100%; margin: 0; background: black; }
+canvas { box-sizing: border-box; position: relative; background: white; padding: 0; margin: auto; display: block; border-radius: 15px; box-shadow: 0 0 40px #000 inset, 0 0 20px #000; }
+@media (max-width: 600px) { canvas { width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<canvas></canvas>
+<script>
+const canvas = document.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+const canvasDims = { width: 600, height: 900 };
+
+const GLOBALS = {
+    score: 0,
+    run: true,
+    falling: false,
+    start: false,
+    speed: 0,
+    char: { x: undefined, y: undefined, width: undefined, height: undefined, rotation: -90, xOffset: 0, targetRotation: -90, rotationSpeed: 2, moveSpeed: 4 },
+    barriers: { one: null, two: null, three: null },
+    events: { start: [], fallen: [], death: [] },
+    addEventListener(e, c) { this.events[e].push(c); },
+    removeEventListener(e) { delete this.events[e]; },
+    dispatchEvent(e) { if (this.events[e]) for (let i of this.events[e]) i(); }
+};
+
+let CHARS;
+
+canvas.addEventListener("click", () => {
+    if (!GLOBALS.start) { GLOBALS.start = true; GLOBALS.dispatchEvent("start"); }
+    if (!GLOBALS.run) {
+        GLOBALS.char.rotation = -90;
+        GLOBALS.char.x = undefined;
+        GLOBALS.char.y = undefined;
+        GLOBALS.char.xOffset = 0;
+        GLOBALS.score = 0;
+        GLOBALS.run = true;
+    }
+});
+
+function init() {
+    canvas.width = canvasDims.width;
+    canvas.height = canvasDims.height;
+    canvas.style.aspectRatio = canvasDims.width / canvasDims.height;
+
+    const keys = { left: false, right: false, up: false };
+    const baseSpeed = 4;
+    const boostSpeed = 8;
+
+    addEventListener("keydown", (e) => {
+        if (e.key === "a" || e.key === "ArrowLeft") keys.left = true;
+        if (e.key === "d" || e.key === "ArrowRight") keys.right = true;
+        if (e.key === "w" || e.key === "ArrowUp") keys.up = true;
+     });
+
+    addEventListener("keyup", (e) => {
+        if (e.key === "a" || e.key === "ArrowLeft") keys.left = false;
+        if (e.key === "d" || e.key === "ArrowRight") keys.right = false;
+        if (e.key === "w" || e.key === "ArrowUp") keys.up = false;
+     });
+
+    addEventListener("touchstart", (e) => {
+        if (GLOBALS.start) {
+            if (e.touches[0].pageX < innerWidth / 2) keys.left = true;
+            else keys.right = true;
+        }
+    });
+    addEventListener("touchend", (e) => { keys.left = keys.right = false; });
+
+    setInterval(() => {
+        const char = GLOBALS.char;
+
+        if (keys.left) char.targetRotation = -135;
+        else if (keys.right) char.targetRotation = -45;
+        else char.targetRotation = -90;
+
+        if (char.rotation < char.targetRotation) {
+            char.rotation += char.rotationSpeed;
+            if (char.rotation > char.targetRotation) char.rotation = char.targetRotation;
+        } else if (char.rotation > char.targetRotation) {
+            char.rotation -= char.rotationSpeed;
+            if (char.rotation < char.targetRotation) char.rotation = char.targetRotation;
+        }
+
+        if (keys.left) { char.xOffset -= char.moveSpeed; if (char.xOffset < -canvas.width/2) char.xOffset = -canvas.width/2; }
+        if (keys.right) { char.xOffset += char.moveSpeed; if (char.xOffset > canvas.width/2) char.xOffset = canvas.width/2; }
+
+        if(keys.up) {
+            GLOBALS.speed += 0.2;
+            if(GLOBALS.speed > boostSpeed) GLOBALS.speed = boostSpeed;
+        } else {
+            GLOBALS.speed -= 0.1;
+            if(GLOBALS.speed < baseSpeed) GLOBALS.speed = baseSpeed;
+        }
+
+    }, 16);
+
+}
+
+class Car {
+    constructor(x, y, width, height) {
+        this.x = x; this.y = y; this.width = width; this.height = height;
+        GLOBALS.char.width = height; GLOBALS.char.height = width;
+        this.img = new Image();
+        this.img.src = "https://www.pngkey.com/png/full/38-388367_28-collection-of-top-view-of-a-car.png";
+    }
+    render() {
+        if (!GLOBALS.run) return;
+        let { x, y, img, width, height } = this;
+        const char = GLOBALS.char;
+        x += char.xOffset; char.x = x; char.y = y;
+        ctx.translate(x, y);
+        ctx.rotate(char.rotation * 0.0174533);
+        ctx.translate(-x, -y);
+        ctx.drawImage(img, x - width/2, y - height/2, width, height);
+        ctx.resetTransform();
+    }
+}
+
+class Road {
+    constructor(x, y) {
+        this.x = x; this.y = y; this.stripOffset = 0;
+        this.animation = setInterval(() => { this.stripOffset = (this.stripOffset + GLOBALS.speed) % 900; }, 10);
+    }
+    render() {
+        if (!GLOBALS.run) return;
+        const { x, y, stripOffset } = this;
+        ctx.strokeStyle = "#0002";
+        ctx.strokeRect(x, y, canvas.width/3, canvas.height);
+        ctx.fillStyle = "#888";
+        for (let i = -900; i < 10; i++) ctx.fillRect(x + canvas.width/6 -3, i*180 + stripOffset, 6, 90);
+    }
+}
+
+GLOBALS.addEventListener("fallen", () => { GLOBALS.score++; });
+
+class Barrier {
+    constructor(x) {
+        this.img = new Image();
+        this.x = x;
+        this.width = 200;
+        this.height = 100;
+        this.y = -this.height;
+        this.img.src = "https://static.thenounproject.com/png/2127890-200.png";
+
+        this.hitbox = { width: 2 * canvas.width/3, height: 20 };
+
+        this.collisions = {
+            character: () => {
+                const char = GLOBALS.char;
+                const hbX = this.x;
+                const hbY = this.y;
+                const hbW = this.hitbox.width;
+                const hbH = this.hitbox.height;
+                const cx = char.x - char.width/2;
+                const cy = char.y - char.height/2;
+                const cw = char.width;
+                const ch = char.height;
+                return hbX < cx+cw && hbX+hbW > cx && hbY < cy+ch && hbY+hbH > cy;
+            },
+            walls: () => GLOBALS.char.x+GLOBALS.char.width/2 < 0 || GLOBALS.char.x-GLOBALS.char.width/2 > canvasDims.width
+        };
+    }
+
+    fall() {
+        this.y = -this.height;
+        let int = setInterval(() => {
+            this.y += GLOBALS.speed;
+            if (this.y > canvasDims.height) { 
+                clearInterval(int); 
+                if(GLOBALS.falling && GLOBALS.run) GLOBALS.dispatchEvent("fallen"); 
+                GLOBALS.falling = false; 
+            }
+        }, 10);
+    }
+
+    render() {
+        if (!GLOBALS.run) return;
+        const { img, width, height, x, y } = this;
+        if(this.collisions.character() || this.collisions.walls()) GLOBALS.dispatchEvent("death");
+        ctx.drawImage(img, x, y, width, height);
+    }
+}
+
+class Start {
+    constructor() {
+        this.visible = true; this.opacity = 1;
+        this.animation = setInterval(() => { this.visible = !this.visible; }, 500);
+        GLOBALS.addEventListener("start", () => {
+            let int = setInterval(() => { if(this.opacity-0.01>0) this.opacity -=0.01; else { clearInterval(int); PROPS.pop(); GLOBALS.removeEventListener("start"); } },10);
+        });
+    }
+    render() {
+        ctx.save(); ctx.globalAlpha = this.opacity;
+        ctx.fillStyle = "black"; ctx.font = "120px Readex Pro"; ctx.textBaseline = "bottom"; ctx.textAlign = "center";
+        ctx.fillText("DRIFT", 300, 180);
+        ctx.font = "25px Readex Pro";
+        if(this.visible) ctx.fillText("Başlamak için dokun.", 300, 220);
+        ctx.restore();
+    }
+}
+
+class Score {
+    render() {
+        ctx.fillStyle = "black"; ctx.textBaseline = "bottom"; ctx.textAlign = "center";
+        if(GLOBALS.run) { if(GLOBALS.score>0) ctx.fillText(GLOBALS.score, 300,180); }
+        else {
+            ctx.fillText("Oyun Bitti", 300,180);
+            ctx.font = "25px Readex Pro";
+            ctx.fillText("SCORE: "+GLOBALS.score, 300,220);
+            ctx.fillText("Yeniden başlamak için dokun.", 300,280);
+        }
+    }
+}
+
+const PROPS = [new Road(0,0), new Road(canvasDims.width/3,0), new Road(2*canvasDims.width/3,0)];
+GLOBALS.barriers.one = new Barrier(0);
+GLOBALS.barriers.two = new Barrier(canvasDims.width/3);
+GLOBALS.barriers.three = new Barrier(2*canvasDims.width/3);
+PROPS.push(GLOBALS.barriers.one, GLOBALS.barriers.two, GLOBALS.barriers.three);
+PROPS.push(new Score(), new Start());
+
+GLOBALS.addEventListener("death", () => { GLOBALS.run = false; });
+
+function renderProps(){ for(let i of PROPS) i.render(); }
+function renderCharacters(){ for(let i of CHARS) i.render(); }
+
+function startFrames() {
+    if(GLOBALS.run) ctx.clearRect(0,0,canvas.width,canvas.height);
+    renderProps();
+    renderCharacters();
+    window.requestAnimationFrame(startFrames);
+}
+
+init();
+CHARS = [new Car(canvasDims.width/2, 740, 190, 90)];
+startFrames();
+
+setInterval(() => {
+    if(GLOBALS.start && GLOBALS.run){
+        GLOBALS.falling = true;
+
+        const barriers = [GLOBALS.barriers.one, GLOBALS.barriers.two, GLOBALS.barriers.three];
+        const shuffled = barriers.sort(() => 0.5 - Math.random());
+        const count = Math.floor(Math.random() * 2) + 1;
+        for(let i=0; i<count; i++) shuffled[i].fall();
+    }
+}, 3000);
+
+</script>
+</body>
+</html>

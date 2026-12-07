@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Exported Game</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #121212; }
+        #canvas { width: 1200px; height: 700px; background: url('bg.png') center/cover; position: relative; overflow: hidden; border-radius: 15px; box-shadow: 0 0 30px rgba(0,0,0,0.5); }
+        .item-container { width: 100px; height: 100px; position: absolute; }
+        .item-container img { width: 100%; height: 100%; object-fit: contain; }
+        .game-message { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); color: #00ffcc; padding: 30px 50px; border-radius: 15px; font-size: 24px; font-weight: bold; z-index: 99999; border: 2px solid #00ffcc; text-align: center; }
+        #score-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.7); color: #00ffcc; padding: 10px 20px; border-radius: 10px; font-size: 18px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="canvas">
+        <div id="score-display">Skor: 0</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        let sceneItems = [{"id":"obj_1780937881254","src":"1.png","x":704,"y":357,"tag":"","movable":false,"speed":10}];
+        const gameRules = [{"id":"rule_1780937908932","subject":"id:obj_1780937881254","condition":"key_press","target":null,"key":"w","action":"change_speed","param":"10"}];
+        let keys = {};
+        let score = 0;
+        let gameRunning = true;
+
+        window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; e.preventDefault(); });
+        window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+        function render() {
+            canvas.querySelectorAll('.item-container').forEach(el => el.remove());
+            sceneItems.sort((a, b) => a.y - b.y);
+            sceneItems.forEach(item => {
+                const container = document.createElement('div');
+                container.className = 'item-container';
+                container.dataset.id = item.id;
+                container.style.left = item.x + 'px';
+                container.style.top = item.y + 'px';
+                container.style.zIndex = Math.floor(item.y + 1000);
+                const img = document.createElement('img');
+                img.src = item.src;
+                container.appendChild(img);
+                canvas.appendChild(container);
+            });
+        }
+
+        function getItemsBySelector(selector) {
+            if (!selector) return [];
+            if (selector === 'any') return [...sceneItems];
+            if (selector.startsWith('tag:')) return sceneItems.filter(i => i.tag === selector.slice(4));
+            if (selector.startsWith('id:')) { const item = sceneItems.find(i => i.id === selector.slice(3)); return item ? [item] : []; }
+            return [];
+        }
+
+        function checkCollision(a, b) {
+            return Math.abs(a.x - b.x) < 80 && Math.abs(a.y - b.y) < 80;
+        }
+
+        function showMessage(msg) {
+            const existing = document.querySelector('.game-message');
+            if (existing) existing.remove();
+            const div = document.createElement('div');
+            div.className = 'game-message';
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 2000);
+        }
+
+        function updateScore() {
+            document.getElementById('score-display').textContent = 'Skor: ' + score;
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            sceneItems.forEach(item => {
+                if (item.movable) {
+                    const speed = item.speed || 5;
+                    if (keys['w'] || keys['arrowup']) item.y -= speed;
+                    if (keys['s'] || keys['arrowdown']) item.y += speed;
+                    if (keys['a'] || keys['arrowleft']) item.x -= speed;
+                    if (keys['d'] || keys['arrowright']) item.x += speed;
+                    
+                    // Bounds
+                    item.x = Math.max(0, Math.min(1100, item.x));
+                    item.y = Math.max(0, Math.min(600, item.y));
+                }
+            });
+
+            const toRemove = [];
+            gameRules.forEach(rule => {
+                const subjects = getItemsBySelector(rule.subject);
+                subjects.forEach(subject => {
+                    let conditionMet = false;
+                    let targetItem = null;
+
+                    if (rule.condition === 'collides') {
+                        getItemsBySelector(rule.target).forEach(target => {
+                            if (target.id !== subject.id && checkCollision(subject, target)) {
+                                conditionMet = true;
+                                targetItem = target;
+                            }
+                        });
+                    } else if (rule.condition === 'key_press') {
+                        if (keys[rule.key.toLowerCase()]) conditionMet = true;
+                    } else if (rule.condition === 'always') {
+                        conditionMet = true;
+                    }
+
+                    if (conditionMet) {
+                        switch (rule.action) {
+                            case 'destroy_self': if (!toRemove.includes(subject.id)) toRemove.push(subject.id); break;
+                            case 'destroy_target': if (targetItem && !toRemove.includes(targetItem.id)) toRemove.push(targetItem.id); break;
+                            case 'destroy_both': if (!toRemove.includes(subject.id)) toRemove.push(subject.id); if (targetItem && !toRemove.includes(targetItem.id)) toRemove.push(targetItem.id); break;
+                            case 'teleport': const c = rule.param.split(',').map(s => parseInt(s.trim())); if (c.length === 2) { subject.x = c[0]; subject.y = c[1]; } break;
+                            case 'change_speed': subject.speed = parseInt(rule.param) || 5; break;
+                            case 'show_message': showMessage(rule.param); break;
+                            case 'add_score': score += parseInt(rule.param) || 0; updateScore(); break;
+                            case 'game_over': showMessage('GAME OVER!'); gameRunning = false; break;
+                            case 'win': showMessage('KAZANDIN! 🎉'); break;
+                        }
+                    }
+                });
+            });
+
+            if (toRemove.length > 0) {
+                sceneItems = sceneItems.filter(i => !toRemove.includes(i.id));
+            }
+
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        render();
+        gameLoop();
+    </script>
+</body>
+</html>
